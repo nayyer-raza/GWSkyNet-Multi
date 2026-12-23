@@ -1,6 +1,9 @@
-Predicted probabilities (%):
+GWSkyNet-Multi predicted probabilities (%):
 Glitch: 58 +/- 17
 BBH: 0 +/- 0
 NSBH: 1 +/- 1
 BNS: 41 +/- 16
 Classification: Glitch
+GWSkyNet-MassGap predicted probabilities (%):
+MassGap: 19 +/- 6
+NS: 99 +/- 0

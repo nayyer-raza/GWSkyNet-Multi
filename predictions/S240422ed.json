@@ -7,5 +7,9 @@
     "NSBH_uncertainty": 1,
     "BNS": 41,
     "BNS_uncertainty": 16,
-    "Classification": "Glitch"
+    "Classification": "Glitch",
+    "MassGap": 19,
+    "MassGap_uncertainty": 6,
+    "NS": 99,
+    "NS_uncertainty": 0
 }

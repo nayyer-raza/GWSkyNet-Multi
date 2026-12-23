@@ -47,9 +47,9 @@ def parse_notice(record):
         print('This alert is not triggered by a CBC modeled search pipeline, so no associated BAYESTAR sky map is available for prediction.')
         return
 
-    # Call GWSkyNet-Multi to download the BAYESTAR FITS file, make predictions on this event, and save the results
+    # Call GWSkyNet-Multi to download the BAYESTAR FITS file, make predictions on this event, and save the results. Additionally run the GWSkyNet-MassGap model and save its predictions.
     print('This is a candidate CBC event with BAYESTAR localization! Running GWSkyNet-Multi...')
-    run(['python', 'GWSkyNet_Multi_predict.py', '--superevent-id', record['superevent_id'], '--output-path', output_path])
+    run(['python', 'GWSkyNet_Multi_predict.py', '--superevent-id', record['superevent_id'], '--output-path', output_path, '--include-MassGap'])
 
 
 # Connect as a consumer

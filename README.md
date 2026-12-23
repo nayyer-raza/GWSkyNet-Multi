@@ -4,7 +4,7 @@ GWSkyNet-Multi is a neural network based machine learning model developed for th
 
 The model uses localization information released in the low-latency public alerts to produce classification probabilities indicating whether an event is a binary black hole (BBH) merger, a neutron star - black hole (NSBH) merger, a binary neutron star (BNS) merger, or a non-astrophysical transient noise event in the detectors known as a "glitch". The classification facilitates time-sensitive decisions about whether to perform electromagnetic follow-up of candidate events during LIGO-Virgo-KAGRA (LVK) observing runs.
 
-The latest model, GWSkyNet-Multi II, is described in [Raza et al. (2025)](https://www.arxiv.org/abs/2502.00297). Details of the original GWSkyNet-Multi model and its inner workings are described in [Abbott et al. (2022)](https://iopscience.iop.org/article/10.3847/1538-4357/ac5019) and [Raza et al. (2024)](https://iopscience.iop.org/article/10.3847/1538-4357/ad13ea).
+The latest model, GWSkyNet-Multi II, is described in [Raza et al. (2025)](https://iopscience.iop.org/article/10.3847/1538-4357/adfc58). Details of the original GWSkyNet-Multi model and its inner workings are described in [Abbott et al. (2022)](https://iopscience.iop.org/article/10.3847/1538-4357/ac5019) and [Raza et al. (2024)](https://iopscience.iop.org/article/10.3847/1538-4357/ad13ea).
 
 
 ## Inputs
@@ -19,6 +19,7 @@ The final classifier outputs are the prediction probabilities of the four possib
 ## Contents of this repository and how to use it
 
 - The "data" folder contains the normalization factors (from the training data) that need to be applied to the model inputs.
+- The "model_inputs" folder is where the model input values for each event, derived from the corresponding BAYESTAR map, are saved as json files.
 - The "models" folder contains the model file (json) for the model architecture and associated weights files (h5). There are 20 weights files corresponding to the final weights of the 20 trained models.
 - The "predictions" folder is where the results of the GWSkyNet-Multi predictions are saved as individual json files (and optionally text files).
 - The "scripts" folder contains the python scripts that can be used to perform classification with GWSkyNet-Multi.
@@ -51,3 +52,16 @@ Predicted vs. true classification confusion matrix for the 75 multi-detector CBC
 Model predicted vs. LVK latest classification confusion matrix for the 195 significant multi-detector CBC candidate events in the first two parts of the LVK fourth observing run (O4a and O4b). The GWSkyNet-Multi II predicted class is consistent with the LVK updated class for 182/195 (93%) events. Comparing to the latest LVK updated classification serves as a preliminary analysis, and a more complete and robust analysis will become possible once the final LVK O4 event catalogs are released.
 
 <img src="figures/O4_significant_classifications_confusion_matrix.png" width="50%"/>
+
+
+# GWSkyNet-MassGap
+
+GWSkyNet-MassGap is an expansion of the GWSkyNet-Multi framework and introduces a new neural network model that can simultaneously predict the probability that a candidate merger event has a component in the lower mass gap and the probability that it involves a neutron star. These predictions build upon the mutually exclusive classifications of GWSkyNet-Multi (glitch vs BNS vs NSBH vs BBH), and thus provide additional information about the candidate event properties within our framework of models, aiding observation decisions in real-time and complementing the source property annotations released by the LVK in public alerts.
+
+The model makes use of the same BAYESTAR inputs as GWSkyNet-Multi. However, GWSkyNet-MassGap is trained on a larger and more astrophysically robust set of simulated merger events, and avoids assuming sharp cut-off boundaries for the component masses to classify events, which is necessary since the nature of events in the lower mass gap can be ambiguous. Note that GWSkyNet-MassGap provides the MassGap and NS probabilities under the assumption that the event is astrophysical (not a glitch).
+
+<img src="figures/GWSkyNet_Multi_and_MassGap_flow_chart.png" width="50%"/>
+
+The GWSkyNet-MassGap model and its details are described in [Raza et al. (2026)](https://arxiv.org/abs/2605.00391).
+
+If the user wishes to get the GWSkyNet-MassGap predictions for an event then they can run the script [GWSkyNet_MassGap_predict](scripts/GWSkyNet_MassGap_predict.py) with the event name provided as an argument. If the user wishes to get the GWSkyNet-MassGap predictions in addition to the GWSkyNet-Multi classifications, then the script [GWSkyNet_Multi_predict](scripts/GWSkyNet_Multi_predict.py) can be executed with the optional argument `--include-MassGap`.

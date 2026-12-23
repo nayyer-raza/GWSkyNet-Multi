@@ -1,0 +1,15 @@
+{
+    "Glitch": 0,
+    "Glitch_uncertainty": 1,
+    "BBH": 37,
+    "BBH_uncertainty": 21,
+    "NSBH": 63,
+    "NSBH_uncertainty": 21,
+    "BNS": 0,
+    "BNS_uncertainty": 0,
+    "Classification": "NSBH",
+    "MassGap": 16,
+    "MassGap_uncertainty": 9,
+    "NS": 22,
+    "NS_uncertainty": 15
+}

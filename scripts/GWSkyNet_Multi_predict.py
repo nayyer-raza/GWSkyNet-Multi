@@ -15,13 +15,15 @@ import os
 import sys
 import argparse
 
-# Specify the event name from the command line, and optionally the paths to the sky map file, models, data, and output.
+# Specify the event name from the command line, and optionally the paths to the sky map file, models, data, model inputs, and output.
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--superevent-id', required=True, 
                     help='The name of the LVK candidate event as identified on GraceDB. This is usually a string that starts with S, followed by the year-month-day of the event in UTC, and then one or two alphabets.')
 parser.add_argument('--skymap-file', 
                     help='The path to the BAYESTAR generated sky map FITS file for the event. If this is not provided, the latest sky map file will be downloaded from GraceDB and saved in the skymaps directory.')
+parser.add_argument('--model-inputs-path', 
+                    help='Provide the path to the directory where the calculated model input values for this event will be saved. If not provided, it is assumed that the directory exists in the project top-level working directory. If no default directory is found then one is created.')
 parser.add_argument('--output-path', 
                     help='Provide the output path to the directory where the prediction results for this event will be saved. If not provided, it is assumed that the directory exists in the project top-level working directory. If no default directory is found then one is created.')
 parser.add_argument('--save-text', action='store_true', 
@@ -30,16 +32,21 @@ parser.add_argument('--models-path',
                     help='Provide the path to the directory which contains the models. If not provided, it is assumed that the directory exists in the project top-level working directory.')
 parser.add_argument('--data-path', 
                     help='Provide the path to the directory which contains the relevant input normalizations data from training. If not provided, it is assumed that the directory exists in the project top-level working directory.')
+parser.add_argument('--include-MassGap', action='store_true', 
+                    help='Additionally run the GWSkyNet-MassGap model and save its predictions for MassGap and NS probabilities.')
 opts = parser.parse_args()
 
 
 event_name = opts.superevent_id
 drive_path = os.path.dirname(os.getcwd())
+model_inputs_path = opts.model_inputs_path if opts.model_inputs_path else drive_path + '/model_inputs'
+if not os.path.exists(model_inputs_path):
+    os.mkdir(model_inputs_path)
 output_path = opts.output_path if opts.output_path else drive_path + '/predictions'
 if not os.path.exists(output_path):
     os.mkdir(output_path)
-models_path = '{}/'.format(opts.models_path) if opts.models_path else drive_path + '/models/'
-data_path = '{}/'.format(opts.data_path) if opts.data_path else drive_path + '/data/'
+models_path = opts.models_path if opts.models_path else drive_path + '/models'
+data_path = opts.data_path if opts.data_path else drive_path + '/data'
 
 if opts.skymap_file:
     skymap_file = opts.skymap_file
@@ -56,7 +63,7 @@ else:
 ## FUNCTIONALITY TO READ FITS FILE, PROCESS AND PREPARE DATA FOR GWSKYNET-MULTI INPUT
 
 # Normalization factors (from the training) to normalize input values
-input_norms_file = data_path+'input_normalization_factors.json'
+input_norms_file = data_path+'/Multi-class_model_input_normalization_factors.json'
 with open(input_norms_file, 'r') as f:
     input_norms = json.load(f)
 
@@ -87,6 +94,20 @@ def prepare_data(fits_file):
     
     # Combine all data for model input, in correct order and array shape
     data = [np.reshape(volume, (1,1)), np.reshape(sky_area, (1,1)), np.reshape(dets, (1,3)), np.reshape(dist_mean, (1,1)), np.reshape(dist_std, (1,1)), np.reshape(logBSN, (1,1)), np.reshape(logBCI, (1,1))]
+
+    # Save the original model input values for this event to a json file
+    input_values = {}
+    input_values['Volume_90'] = credible_regions.contour_vols[0]
+    input_values['Sky_Area_90'] = credible_regions.contour_areas[0]
+    input_values['Detector_Network'] = list(metadata['instruments'])
+    input_values['Mean_Distance'] = metadata['distmean']
+    input_values['Distance_Uncertainty'] = metadata['diststd']
+    input_values['Log_BSN'] = metadata['log_bsn']
+    input_values['Log_BCI'] = metadata['log_bci']
+    inputs_save_file = '{}/{}.json'.format(model_inputs_path, event_name)
+    with open(inputs_save_file, 'w') as f:
+        json.dump(input_values, f, sort_keys=False, indent=4)
+    
     return data
 
 
@@ -98,12 +119,11 @@ def make_predictions(data):
     
     # Load all the models from training
     models = []
-    #weights = []
     model_names = np.array(['Multi-class_{}'.format(i+1) for i in range(n_models)])
     for i,name in enumerate(model_names):
-        with open(models_path+'Multi-class.json', 'r') as json_file:
+        with open(models_path+'/Multi-class.json', 'r') as json_file:
             models.append(tf.keras.models.model_from_json(json_file.read()))
-            models[i].load_weights(models_path+name+'.h5')
+            models[i].load_weights('{}/{}.h5'.format(models_path, name))
     
     # Make the predictions for each model, and find the mean and standard deviation
     prediction_probs = np.zeros((n_models,4))
@@ -140,7 +160,20 @@ print('Done! The prediction results can be found in {}'.format(results_save_file
 if opts.save_text:
     results_save_file = '{}/{}.txt'.format(output_path, event_name)
     with open(results_save_file, 'w') as f:
-        f.write('Predicted probabilities (%):\n')
+        f.write('GWSkyNet-Multi predicted probabilities (%):\n')
         for i, class_type in enumerate(output_classes):
             f.write('{}: {:.0f} +/- {:.0f}\n'.format(class_type, prediction_probs[i], prediction_probs_err[i]))
-        f.write('Classification: {}'.format(prediction_class))
+        f.write('Classification: {}\n'.format(prediction_class))
+
+# Optionally call and make predictions for the GWSkyNet-MassGap model, using the same inputs and saving the results to the same output file
+if opts.include_MassGap:
+    print('Now running the GWSkyNet-MassGap model...')
+    script_args = ['--superevent-id', event_name, 
+                   '--skymap-file', skymap_file, 
+                   '--model-inputs-path', model_inputs_path, 
+                   '--output-path', output_path, 
+                   '--models-path', models_path, 
+                   '--data-path', data_path]
+    if opts.save_text:
+        script_args.append('--save-text')
+    run(['python', 'GWSkyNet_MassGap_predict.py'] + script_args)
