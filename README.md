@@ -60,7 +60,7 @@ GWSkyNet-MassGap is an expansion of the GWSkyNet-Multi framework and introduces 
 
 The model makes use of the same BAYESTAR inputs as GWSkyNet-Multi. However, GWSkyNet-MassGap is trained on a larger and more astrophysically robust set of simulated merger events, and avoids assuming sharp cut-off boundaries for the component masses to classify events, which is necessary since the nature of events in the lower mass gap can be ambiguous. Note that GWSkyNet-MassGap provides the MassGap and NS probabilities under the assumption that the event is astrophysical (not a glitch).
 
-<img src="figures/GWSkyNet_Multi_and_MassGap_flow_chart.png" width="50%"/>
+<img src="figures/GWSkyNet_Multi_and_MassGap_flow_chart.png" width="70%"/>
 
 The GWSkyNet-MassGap model and its details are described in [Raza et al. (2026)](https://arxiv.org/abs/2605.00391).
 
